@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: budget
+      POSTGRES_DB: budgetplanner
+    volumes:
+      - budgetplanner_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget -d budgetplanner"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  budgetplanner_pg:
