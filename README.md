@@ -8,9 +8,15 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 
 ![Dashboard dark](docs/screenshots/dashboard-dark.png)
 
+![Assistant](docs/screenshots/assistant.png)
+
+![Quick add](docs/screenshots/quick-add.png)
+
 ![Transactions](docs/screenshots/transactions.png)
 
 ![Budgets](docs/screenshots/budgets.png)
+
+![Mobile](docs/screenshots/mobile.png)
 
 ![Categories](docs/screenshots/categories.png)
 
@@ -25,22 +31,35 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 - Weekly and monthly recurring transactions that materialize for the current period
 - Dashboard KPIs with month-over-month deltas, cash-flow chart, category donut, budget bars, daily heatmap, burn-down, merchants, and recent activity
 - Computed insights such as category drift versus the three-month average and projected budget overshoot
-- Command palette, collapsible sidebar, and quick add transaction
+- Command palette, collapsible sidebar, mobile bottom navigation, and quick add transaction
 - CSV export of the signed-in user's transactions
 - Light and dark themes, empty states, skeleton loaders, and toast feedback
+
+## AI features
+
+- Slide-over money assistant with streaming answers, suggested prompts, and read-only tools for spending, budgets, transactions, and monthly trend
+- Natural-language quick add, such as `450 on swiggy yesterday`, with an editable preview before save
+- Debounced category suggestion while typing a transaction note, including a confidence score
+- Monthly briefing card with three or four insights and one tip, cached per user and month, with regenerate
+- Per-user rate limits and timeouts on AI routes
+- Deterministic fallbacks for every AI feature when the model gateway is unavailable, marked with an Offline insights badge
+
+On Vercel, model calls go through the AI Gateway with OIDC. Set `AI_MODEL` to override the default `openai/gpt-4o-mini`. Set `AI_FORCE_FALLBACK=1` to keep the app on the rule-based path.
 
 ## Tech stack
 
 - Next.js App Router, TypeScript, and Tailwind CSS
 - PostgreSQL with Prisma ORM
 - Auth.js credentials sessions and bcrypt password hashes
-- Zod request validation
+- Vercel AI SDK with Zod-validated tool inputs
 - Recharts for dashboard charts
 - Vitest, Playwright, and GitHub Actions
 
 ## Architecture
 
 The App Router serves authenticated pages and JSON route handlers. Route handlers call a small server layer that talks to Prisma. Proxy checks for a session cookie and redirects anonymous visitors to login; each handler still verifies the session and filters by `userId`.
+
+AI routes never accept a user id from the client. Chat tools close over the session user, validate inputs with Zod, and only read that user's rows. Briefings are stored in `MonthlyBriefing` so a month is not regenerated on every dashboard visit. If the gateway errors or is unset, the same routes return parser, keyword, and computed-insight results instead of failing the demo.
 
 | Model | Role |
 | --- | --- |
@@ -49,6 +68,7 @@ The App Router serves authenticated pages and JSON route handlers. Route handler
 | `Transaction` | Dated amount linked to a category |
 | `Budget` | Monthly spending limit for one expense category |
 | `RecurringTransaction` | Weekly or monthly rule that creates transactions |
+| `MonthlyBriefing` | Cached monthly insights and tip for one user |
 
 Amounts use `Decimal(12, 2)`. The UI formats values with `en-IN` and `INR`.
 
@@ -74,21 +94,23 @@ Demo account:
 
 Set `AUTH_SECRET` to a long random string before running the app. The app reads `DATABASE_URL`, or `POSTGRES_PRISMA_URL` when the pooled Supabase URL is injected instead. Migrations use `DIRECT_URL`, then `POSTGRES_URL_NON_POOLING`, then `DATABASE_URL`.
 
+Without a gateway credential, local AI routes use the offline fallbacks. That is enough to exercise quick add, category suggestion, the assistant, and the monthly briefing.
+
 ## Testing
 
-Unit tests cover budget math, recurrence dates, validation, INR formatting, and CSV escaping.
+Unit tests cover budget math, recurrence dates, validation, INR formatting, CSV escaping, the fallback parser, category keywords, and AI schemas.
 
 ```bash
 npm run test -- tests/unit
 ```
 
-API tests sign in as two users and confirm that one account cannot read or change the other account's records. Start the app first, then:
+API tests sign in as two users and confirm that one account cannot read or change the other account's records. They also check AI route authentication and rate limiting. Start the app first, then:
 
 ```bash
 npm run test -- tests/api
 ```
 
-Playwright covers sign-up and sign-in, transaction CRUD, the groceries overspend alert, CSV export, and dashboard totals against the seeded demo data. It expects PostgreSQL to be migrated and seeded.
+Playwright covers sign-up and sign-in, transaction CRUD, the groceries overspend alert, CSV export, dashboard totals, opening the assistant, and saving a quick-add preview. It expects PostgreSQL to be migrated and seeded. CI sets `AI_FORCE_FALLBACK=1`.
 
 ```bash
 npx playwright install chromium
@@ -96,7 +118,7 @@ npm run build
 npm run test:e2e
 ```
 
-Current counts: 31 unit tests, 3 API tests, 6 Playwright tests.
+Current counts: 41 unit tests, 5 API tests, 7 Playwright tests.
 
 ## Deployment
 
