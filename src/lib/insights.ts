@@ -1,4 +1,4 @@
-import { roundMoney } from "@/lib/money";
+import { formatINR, roundMoney } from "@/lib/money";
 
 export type InsightTone = "positive" | "warning" | "danger" | "neutral";
 
@@ -86,7 +86,7 @@ export function buildInsights(input: {
           delta > 0
             ? `${category.name} is ${delta.toFixed(0)}% above your 3-month average`
             : `${category.name} is ${Math.abs(delta).toFixed(0)}% below your 3-month average`,
-        detail: `Spent ${category.spent.toFixed(0)} this month against a recent average of ${category.average.toFixed(0)}.`,
+        detail: `Spent ${formatINR(category.spent)} this month against a recent average of ${formatINR(category.average)}.`,
         tone: delta > 0 ? "warning" : "positive",
       });
     }
@@ -102,7 +102,7 @@ export function buildInsights(input: {
         insights.push({
           id: `budget-${category.name}`,
           title: `Projected to exceed ${category.name} budget`,
-          detail: `At the current pace, ${category.name} may finish ₹${overshoot.toFixed(0)} over the monthly limit.`,
+          detail: `At the current pace, ${category.name} may finish ${formatINR(overshoot)} over the monthly limit.`,
           tone: "danger",
         });
       }
