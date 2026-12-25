@@ -25,6 +25,7 @@ import { ChartTooltip } from "@/components/chart-tooltip";
 import { CategoryIcon } from "@/components/category-icon";
 import { Sparkline } from "@/components/sparkline";
 import { SpendHeatmap } from "@/components/spend-heatmap";
+import { MonthlyBriefing } from "@/components/monthly-briefing";
 import { formatINR } from "@/lib/money";
 import { formatYearMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -204,6 +205,8 @@ export function DashboardClient() {
               deltaSuffix=" pts"
             />
           </div>
+
+          <MonthlyBriefing key={month} month={month} />
 
           <div className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]">
             <Card>

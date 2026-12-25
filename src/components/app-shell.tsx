@@ -16,12 +16,16 @@ import {
   Plus,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
+  WandSparkles,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommandPalette } from "@/components/command-palette";
+import { AssistantPanel } from "@/components/assistant-panel";
+import { QuickAdd } from "@/components/quick-add";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -43,6 +47,19 @@ export function AppShell({
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        setAssistantOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const initials = useMemo(
     () =>
       userName
@@ -157,14 +174,32 @@ export function AppShell({
             </button>
           </div>
           <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setQuickAddOpen(true)}
+              data-testid="quick-add-button"
+            >
+              <WandSparkles className="h-4 w-4" />
+              <span className="hidden sm:inline">Quick add</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAssistantOpen(true)}
+              data-testid="assistant-button"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden sm:inline">Assistant</span>
+            </Button>
             <Button type="button" onClick={() => router.push("/transactions?new=1")}>
               <Plus className="h-4 w-4" />
-              Add transaction
+              <span className="hidden sm:inline">Add transaction</span>
             </Button>
             <ThemeToggle />
-            <Button type="button" variant="ghost" onClick={() => signOut({ callbackUrl: "/login" })}>
+            <Button type="button" variant="ghost" aria-label="Log out" onClick={() => signOut({ callbackUrl: "/login" })}>
               <LogOut className="h-4 w-4" />
-              Log out
+              <span className="hidden sm:inline">Log out</span>
             </Button>
           </div>
         </header>
@@ -196,7 +231,14 @@ export function AppShell({
         })}
       </nav>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onAssistant={() => setAssistantOpen(true)}
+        onQuickAdd={() => setQuickAddOpen(true)}
+      />
+      <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
+      <QuickAdd open={quickAddOpen} onOpenChange={setQuickAddOpen} />
     </div>
   );
 }

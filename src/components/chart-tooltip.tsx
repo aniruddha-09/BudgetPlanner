@@ -14,7 +14,7 @@ export function ChartTooltip({
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-xl border border-border bg-card/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
       {label ? <p className="mb-1 font-medium">{label}</p> : null}
       <div className="space-y-1">
         {payload.map((item) => (

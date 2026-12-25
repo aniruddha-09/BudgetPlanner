@@ -88,6 +88,19 @@ body {
   font-feature-settings: "tnum";
 }
 
+h1 {
+  letter-spacing: -0.03em;
+}
+
+.prose-sm p {
+  margin: 0;
+}
+
+.prose-sm ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
 .glass-card {
   background: var(--card);
   border: 1px solid var(--border);

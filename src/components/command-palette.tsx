@@ -16,9 +16,13 @@ const ACTIONS = [
 export function CommandPalette({
   open,
   onOpenChange,
+  onAssistant,
+  onQuickAdd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAssistant?: () => void;
+  onQuickAdd?: () => void;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -37,7 +41,11 @@ export function CommandPalette({
 
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const filtered = ACTIONS.filter((item) => item.label.toLowerCase().includes(needle));
+    const extras = [
+      onAssistant ? { href: "assistant", label: "Open money assistant" } : null,
+      onQuickAdd ? { href: "quick-add", label: "Quick add from a phrase" } : null,
+    ].filter((item): item is { href: string; label: string } => Boolean(item));
+    const filtered = [...extras, ...ACTIONS].filter((item) => item.label.toLowerCase().includes(needle));
     if (needle) {
       filtered.unshift({
         href: `/transactions?search=${encodeURIComponent(query.trim())}`,
@@ -45,7 +53,7 @@ export function CommandPalette({
       });
     }
     return filtered;
-  }, [query]);
+  }, [query, onAssistant, onQuickAdd]);
 
   if (!open) return null;
 
@@ -78,6 +86,14 @@ export function CommandPalette({
                 onClick={() => {
                   onOpenChange(false);
                   setQuery("");
+                  if (item.href === "assistant") {
+                    onAssistant?.();
+                    return;
+                  }
+                  if (item.href === "quick-add") {
+                    onQuickAdd?.();
+                    return;
+                  }
                   router.push(item.href);
                 }}
               >

@@ -15,6 +15,7 @@ import { Modal } from "@/components/modal";
 import { MonthSelect } from "@/components/month-select";
 import { formatINR } from "@/lib/money";
 import { formatYearMonth, toISODate } from "@/lib/dates";
+import { SourceBadge } from "@/components/source-badge";
 
 type Category = { id: string; name: string; type: "INCOME" | "EXPENSE"; color: string };
 type Transaction = {
@@ -48,6 +49,12 @@ export function TransactionsClient() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<{
+    categoryId: string;
+    categoryName: string;
+    confidence: number;
+    source: "model" | "fallback";
+  } | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -140,6 +147,26 @@ export function TransactionsClient() {
           categoryId: categories.find((category) => category.type === "EXPENSE")?.id ?? "",
         }
       : form;
+
+  useEffect(() => {
+    const note = activeForm.note.trim();
+    if (!modalOpen || note.length < 3) {
+      return;
+    }
+    const handle = window.setTimeout(() => {
+      fetch("/api/ai/suggest-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: note, type: activeForm.type }),
+      })
+        .then(async (response) => {
+          if (!response.ok) return;
+          setSuggestion(await response.json());
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [activeForm.note, activeForm.type, modalOpen]);
 
   function openEdit(transaction: Transaction) {
     setEditing(transaction);
@@ -439,6 +466,22 @@ export function TransactionsClient() {
                 setForm({ ...activeForm, note: event.target.value });
               }}
             />
+            {suggestion && modalOpen && activeForm.note.trim().length >= 3 ? (
+              <button
+                type="button"
+                className="mt-2 flex w-full items-center justify-between rounded-xl border border-border bg-muted/50 px-3 py-2 text-left text-xs"
+                onClick={() => {
+                  setOpen(true);
+                  setForm({ ...activeForm, categoryId: suggestion.categoryId });
+                }}
+              >
+                <span>
+                  Suggested category: <strong>{suggestion.categoryName}</strong> ·{" "}
+                  {Math.round(suggestion.confidence * 100)}% confidence
+                </span>
+                <SourceBadge source={suggestion.source} />
+              </button>
+            ) : null}
           </div>
           <Button className="w-full" type="submit">
             {editing ? "Save changes" : "Add transaction"}
