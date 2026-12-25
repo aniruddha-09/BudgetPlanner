@@ -1,1 +1,103 @@
-# BudgetPlanner-
+# BudgetPlanner
+
+A personal budget planner for tracking income, expenses, category budgets, and monthly savings in Indian rupees.
+
+![Sign in](docs/screenshots/login.png)
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Transactions](docs/screenshots/transactions.png)
+
+![Budgets](docs/screenshots/budgets.png)
+
+## Features
+
+- Email and password accounts, with every record scoped to the signed-in user
+- Default and custom categories with colour and icon
+- Income and expense transactions with month, category, type, and search filters
+- Monthly category budgets with progress bars, 80% warnings, and overspend alerts
+- Weekly and monthly recurring transactions that materialize for the current period
+- Dashboard totals, savings rate, spending donut, six-month trend, and top categories
+- CSV export of the signed-in user's transactions
+- Light and dark themes, empty states, loading states, and toast feedback
+
+## Tech stack
+
+- Next.js App Router, TypeScript, and Tailwind CSS
+- PostgreSQL with Prisma ORM
+- Auth.js credentials sessions and bcrypt password hashes
+- Zod request validation
+- Recharts for dashboard charts
+- Vitest, Playwright, and GitHub Actions
+
+## Architecture
+
+The App Router serves authenticated pages and JSON route handlers. Route handlers call a small server layer that talks to Prisma. Proxy checks for a session cookie and redirects anonymous visitors to login; each handler still verifies the session and filters by `userId`.
+
+| Model | Role |
+| --- | --- |
+| `User` | Account, bcrypt password hash |
+| `Category` | Per-user income or expense label |
+| `Transaction` | Dated amount linked to a category |
+| `Budget` | Monthly spending limit for one expense category |
+| `RecurringTransaction` | Weekly or monthly rule that creates transactions |
+
+Amounts use `Decimal(12, 2)`. The UI formats values with `en-IN` and `INR`.
+
+## Local setup
+
+PostgreSQL 16 is provided by Docker Compose.
+
+```bash
+docker compose up -d
+cp .env.example .env
+npm i
+npx prisma migrate deploy
+npm run seed
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Demo account:
+
+- Email: `demo@budgetplanner.app`
+- Password: `Demo@1234`
+
+Set `AUTH_SECRET` to a long random string before running the app. `DATABASE_URL` must point at PostgreSQL.
+
+## Testing
+
+Unit tests cover budget math, recurrence dates, validation, INR formatting, and CSV escaping.
+
+```bash
+npm run test -- tests/unit
+```
+
+API tests sign in as two users and confirm that one account cannot read or change the other account's records. Start the app first, then:
+
+```bash
+npm run test -- tests/api
+```
+
+Playwright covers sign-up and sign-in, transaction CRUD, the groceries overspend alert, CSV export, and dashboard totals against the seeded demo data. It expects PostgreSQL to be migrated and seeded.
+
+```bash
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+Current counts: 20 unit tests, 3 API tests, 6 Playwright tests.
+
+## Deployment
+
+The app is ready for Vercel with Neon Postgres. Set:
+
+- `DATABASE_URL`
+- `AUTH_SECRET`
+
+`prisma generate` runs on install and during `npm run build`. Apply committed migrations with `npx prisma migrate deploy` against the production database.
+
+Live demo: _add URL after deploy_  
+Demo credentials: `demo@budgetplanner.app` / `Demo@1234`
