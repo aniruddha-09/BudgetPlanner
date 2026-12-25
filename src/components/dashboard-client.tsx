@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Area,
-  Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
@@ -19,16 +17,18 @@ import {
   YAxis,
 } from "recharts";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MonthSelect } from "@/components/month-select";
 import { AnimatedNumber } from "@/components/animated-number";
 import { ChartTooltip } from "@/components/chart-tooltip";
 import { CategoryIcon } from "@/components/category-icon";
+import { Sparkline } from "@/components/sparkline";
+import { SpendHeatmap } from "@/components/spend-heatmap";
 import { formatINR } from "@/lib/money";
 import { formatYearMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 type DashboardData = {
   month: string;
@@ -57,6 +57,8 @@ type DashboardData = {
   trend: { month: string; income: number; expense: number; net: number }[];
   dailySpend: { day: number; date: string; amount: number }[];
   burnDown: { day: number; actual: number | null; budgetPace: number; projected: number | null }[];
+  projectedMonthEnd: number;
+  totalBudget: number;
   topMerchants: { name: string; amount: number; category: string; color: string }[];
   recentTransactions: {
     id: string;
@@ -84,6 +86,7 @@ export function DashboardClient() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeSlice, setActiveSlice] = useState<string | null>(null);
+  const [alertsOpen, setAlertsOpen] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,11 +111,6 @@ export function DashboardClient() {
       cancelled = true;
     };
   }, [month]);
-
-  const maxDaily = useMemo(
-    () => Math.max(1, ...(data?.dailySpend.map((item) => item.amount) ?? [1])),
-    [data],
-  );
 
   return (
     <div className="space-y-6">
@@ -140,22 +138,33 @@ export function DashboardClient() {
 
       {data && !loading ? (
         <>
-          {data.budgetAlerts.length > 0 ? (
-            <div className="space-y-2" data-testid="budget-alerts">
-              {data.budgetAlerts.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="flex flex-col gap-1 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+          {data.budgetAlerts.length > 0 && alertsOpen ? (
+            <div
+              className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              data-testid="budget-alerts"
+            >
+              <div>
+                <p className="text-sm font-medium">
+                  {data.budgetAlerts.length} budget{data.budgetAlerts.length === 1 ? "" : "s"} need attention
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {data.budgetAlerts
+                    .map((alert) => `${alert.categoryName} ${alert.status === "over" ? "Over budget" : "Approaching limit"}`)
+                    .join(" · ")}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href="/budgets" className="text-sm font-medium text-primary">
+                  View budgets
+                </Link>
+                <button
+                  type="button"
+                  className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
+                  onClick={() => setAlertsOpen(false)}
                 >
-                  <p className="text-sm">
-                    <span className="font-medium">{alert.categoryName}</span> is at {alert.percent}% of its budget (
-                    {formatINR(alert.spent)} of {formatINR(alert.budget)}).
-                  </p>
-                  <Badge tone={alert.status === "over" ? "danger" : "warning"}>
-                    {alert.status === "over" ? "Over budget" : "Approaching limit"}
-                  </Badge>
-                </div>
-              ))}
+                  Dismiss
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -219,9 +228,9 @@ export function DashboardClient() {
                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                     <YAxis tickFormatter={(value) => formatINR(value, true)} width={78} tick={{ fontSize: 11 }} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Area type="monotone" dataKey="income" name="Income" stroke="#0f766e" fill="url(#incomeFill)" />
-                    <Area type="monotone" dataKey="expense" name="Expense" stroke="#be123c" fill="url(#expenseFill)" />
-                    <Line type="monotone" dataKey="net" name="Net" stroke="#4338ca" strokeWidth={2} dot={false} />
+                    <Area type="monotone" dataKey="income" name="Income" stroke="#0f766e" fill="url(#incomeFill)" isAnimationActive={false} />
+                    <Area type="monotone" dataKey="expense" name="Expense" stroke="#be123c" fill="url(#expenseFill)" isAnimationActive={false} />
+                    <Line type="monotone" dataKey="net" name="Net" stroke="#4338ca" strokeWidth={2} dot={false} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -266,7 +275,11 @@ export function DashboardClient() {
                           nameKey="name"
                           innerRadius={62}
                           outerRadius={88}
-                          paddingAngle={2}
+                          paddingAngle={3}
+                          cornerRadius={6}
+                          startAngle={90}
+                          endAngle={-270}
+                          isAnimationActive={false}
                           onMouseEnter={(_, index) => setActiveSlice(data.spendByCategory[index]?.id ?? null)}
                           onMouseLeave={() => setActiveSlice(null)}
                         >
@@ -275,6 +288,8 @@ export function DashboardClient() {
                               key={entry.id}
                               fill={entry.color}
                               opacity={!activeSlice || activeSlice === entry.id ? 1 : 0.35}
+                              stroke={activeSlice === entry.id ? "var(--foreground)" : "transparent"}
+                              strokeWidth={activeSlice === entry.id ? 2 : 0}
                             />
                           ))}
                         </Pie>
@@ -311,25 +326,33 @@ export function DashboardClient() {
               {data.budgets.length === 0 ? (
                 <EmptyState title="No budgets this month" description="Set category limits to compare planned and actual spend." />
               ) : (
-                <div className="h-72" role="img" aria-label="Budget versus actual spending by category">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.budgets} layout="vertical" margin={{ left: 16 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                      <XAxis type="number" tickFormatter={(value) => formatINR(value, true)} />
-                      <YAxis type="category" dataKey="categoryName" width={90} tick={{ fontSize: 11 }} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Bar dataKey="budget" name="Budget" fill="#94a3b8" radius={[0, 8, 8, 0]} />
-                      <Bar dataKey="spent" name="Spent" radius={[0, 8, 8, 0]}>
-                        {data.budgets.map((entry) => (
-                          <Cell
-                            key={entry.id}
-                            fill={entry.status === "over" ? "#be123c" : entry.status === "warning" ? "#b45309" : "#0f766e"}
+                <ul className="space-y-3" aria-label="Budget versus actual spending by category">
+                  {data.budgets.map((budget) => {
+                    const scale = Math.max(budget.budget, budget.spent, 1);
+                    const spentWidth = Math.min(100, (budget.spent / scale) * 100);
+                    const budgetMark = Math.min(100, (budget.budget / scale) * 100);
+                    const color =
+                      budget.status === "over" ? "bg-danger" : budget.status === "warning" ? "bg-warning" : "bg-primary";
+                    return (
+                      <li key={budget.id}>
+                        <div className="mb-1 flex items-center justify-between text-sm">
+                          <span>{budget.categoryName}</span>
+                          <span className="tabular text-muted-foreground">
+                            {formatINR(budget.spent)} / {formatINR(budget.budget)}
+                          </span>
+                        </div>
+                        <div className="relative h-3 rounded-full bg-muted">
+                          <div className={cn("h-3 rounded-full", color)} style={{ width: `${spentWidth}%` }} />
+                          <span
+                            className="absolute top-[-3px] h-4 w-0.5 rounded-full bg-foreground/70"
+                            style={{ left: `${budgetMark}%` }}
+                            title={`Budget ${formatINR(budget.budget)}`}
                           />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </Card>
           </div>
@@ -337,35 +360,32 @@ export function DashboardClient() {
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
               <h2 className="mb-4 text-base font-semibold">Daily spending</h2>
-              <div className="grid grid-cols-7 gap-2" role="img" aria-label="Daily spending heatmap for the selected month">
-                {data.dailySpend.map((item) => (
-                  <div
-                    key={item.date}
-                    title={`${item.date}: ${formatINR(item.amount)}`}
-                    className="flex aspect-square items-center justify-center rounded-lg text-[11px] tabular"
-                    style={{
-                      background: `rgba(15, 118, 110, ${0.12 + (item.amount / maxDaily) * 0.78})`,
-                      color: item.amount / maxDaily > 0.55 ? "white" : "inherit",
-                    }}
-                  >
-                    {item.day}
-                  </div>
-                ))}
-              </div>
+              <SpendHeatmap days={data.dailySpend} month={data.month} />
             </Card>
 
             <Card>
-              <h2 className="mb-4 text-base font-semibold">Budget burn-down</h2>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold">Budget burn-down</h2>
+                <p className="tabular text-sm font-medium" data-testid="projected-spend">
+                  Projected {formatINR(data.projectedMonthEnd)}
+                </p>
+              </div>
               <div className="h-64" role="img" aria-label="Cumulative spend versus budget pace">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={data.burnDown}>
+                    <defs>
+                      <linearGradient id="actualFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#0f766e" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="day" />
                     <YAxis tickFormatter={(value) => formatINR(value, true)} width={78} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Line type="monotone" dataKey="budgetPace" name="Budget pace" stroke="#94a3b8" dot={false} />
-                    <Line type="monotone" dataKey="actual" name="Actual" stroke="#0f766e" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="projected" name="Projected" stroke="#b45309" strokeDasharray="4 4" dot={false} />
+                    <Line type="monotone" dataKey="budgetPace" name="Ideal pace" stroke="#94a3b8" strokeDasharray="6 4" dot={false} isAnimationActive={false} />
+                    <Area type="monotone" dataKey="actual" name="Actual" stroke="#0f766e" fill="url(#actualFill)" isAnimationActive={false} />
+                    <Line type="monotone" dataKey="projected" name="Projected" stroke="#b45309" strokeDasharray="2 4" dot={false} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -450,7 +470,6 @@ function KpiCard({
   deltaSuffix?: string;
 }) {
   const positive = invert ? delta <= 0 : delta >= 0;
-  const max = Math.max(...spark, 1);
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -3 }}>
       <Card>
@@ -472,15 +491,7 @@ function KpiCard({
             {deltaSuffix}
           </span>
         </div>
-        <div className="mt-4 flex h-10 items-end gap-1" aria-hidden="true">
-          {spark.map((point, index) => (
-            <span
-              key={index}
-              className="flex-1 rounded-sm bg-primary/70"
-              style={{ height: `${Math.max(12, (Math.abs(point) / max) * 100)}%` }}
-            />
-          ))}
-        </div>
+        <Sparkline values={spark} positive={positive} />
       </Card>
     </motion.div>
   );
