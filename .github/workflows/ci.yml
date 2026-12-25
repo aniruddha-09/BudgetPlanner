@@ -26,6 +26,7 @@ jobs:
       DATABASE_URL: postgresql://budget:budget@localhost:5432/budgetplanner
       AUTH_SECRET: ci-budgetplanner-auth-secret-value
       AUTH_URL: http://127.0.0.1:3000
+      AI_FORCE_FALLBACK: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
