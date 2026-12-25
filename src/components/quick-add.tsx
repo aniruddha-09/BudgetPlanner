@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { SourceBadge } from "@/components/source-badge";
 
 type Category = { id: string; name: string; type: "INCOME" | "EXPENSE" };
 
@@ -19,7 +18,6 @@ type Draft = {
   merchant: string | null;
   date: string;
   note: string;
-  source: "model" | "fallback";
   confidence: number;
 };
 
@@ -44,7 +42,7 @@ export function QuickAdd({
     setError(null);
     try {
       const [parseRes, catRes] = await Promise.all([
-        fetch("/api/ai/quick-add", {
+        fetch("/api/assistant/quick-add", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text }),
@@ -121,10 +119,7 @@ export function QuickAdd({
 
       {draft ? (
         <div className="mt-4 space-y-3 rounded-2xl border border-border bg-muted/40 p-3" data-testid="quick-add-preview">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium">Preview</p>
-            <SourceBadge source={draft.source} />
-          </div>
+          <p className="text-sm font-medium">Preview</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
               <Label htmlFor="qa-amount">Amount</Label>

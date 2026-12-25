@@ -1,63 +1,24 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SourceBadge } from "@/components/source-badge";
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 import { cn } from "@/lib/utils";
 
 const PROMPTS = [
   "Where did I overspend this month?",
   "Compare groceries vs last 3 months",
-  "How can I save ₹5,000 next month?",
+  "How can I save 5000 next month?",
 ];
 
-function messageText(message: UIMessage) {
-  return message.parts
-    .filter((part) => part.type === "text")
-    .map((part) => ("text" in part ? part.text : ""))
-    .join("");
-}
-
-function ToolCard({ part }: { part: UIMessage["parts"][number] }) {
-  if (!part.type.startsWith("tool-") || !("output" in part) || !part.output) return null;
-  const output = part.output as {
-    items?: Array<Record<string, unknown>>;
-    month?: string;
-  };
-  if (!output.items?.length) return null;
-
-  return (
-    <div className="mt-2 rounded-xl border border-border bg-background/70 p-2 text-xs">
-      <p className="mb-1 font-medium capitalize">{part.type.replace("tool-", "").replace(/([A-Z])/g, " $1")}</p>
-      <ul className="space-y-1">
-        {output.items.slice(0, 5).map((item, index) => {
-          const label = String(item.name ?? item.category ?? item.month ?? item.note ?? `Row ${index + 1}`);
-          const amount = Number(item.amount ?? item.spent ?? item.net ?? 0);
-          const max = Math.max(
-            ...output.items!.map((row) => Number(row.amount ?? row.spent ?? row.net ?? 0)),
-            1,
-          );
-          return (
-            <li key={`${label}-${index}`}>
-              <div className="flex justify-between gap-2">
-                <span className="truncate text-muted-foreground">{label}</span>
-                <span className="tabular font-medium">{formatINR(amount)}</span>
-              </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(8, (amount / max) * 100)}%` }} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  cards?: Array<{ title: string; rows: Array<{ label: string; value: number }> }>;
+};
 
 export function AssistantPanel({
   open,
@@ -66,38 +27,47 @@ export function AssistantPanel({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { format } = useCurrency();
   const [input, setInput] = useState("");
-  const [source, setSource] = useState<"model" | "fallback">("fallback");
+  const [pending, setPending] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
-  const transport = useMemo(
-    () => new DefaultChatTransport({ api: "/api/ai/chat" }),
-    [],
-  );
-  const { messages, sendMessage, status } = useChat({ transport });
-
-  useEffect(() => {
-    fetch("/api/ai/status")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        setSource(payload?.mode === "model" ? "model" : "fallback");
-      })
-      .catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [messages, status]);
+  }, [messages, pending]);
 
-  function submit(text: string) {
+  async function submit(text: string) {
     const value = text.trim();
-    if (!value || status !== "ready") return;
-    void sendMessage({ text: value });
+    if (!value || pending) return;
+    const userMessage: ChatMessage = { id: crypto.randomUUID(), role: "user", text: value };
+    setMessages((current) => [...current, userMessage]);
     setInput("");
+    setPending(true);
+    try {
+      const response = await fetch("/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: value }),
+      });
+      const payload = await response.json();
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          text: response.ok ? payload.text : payload.error ?? "Could not answer that question.",
+          cards: payload.cards,
+        },
+      ]);
+    } finally {
+      setPending(false);
+    }
   }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    submit(input);
+    void submit(input);
   }
 
   return (
@@ -125,29 +95,26 @@ export function AssistantPanel({
                 <Sparkles className="h-4 w-4" />
               </span>
               <div>
-                <p className="font-semibold tracking-tight">Money assistant</p>
-                <p className="text-xs text-muted-foreground">Answers from your own transactions</p>
+                <p className="font-semibold tracking-tight">Smart Assistant</p>
+                <p className="text-xs text-muted-foreground">Answers from your own records</p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <SourceBadge source={source} />
-              <Button type="button" variant="ghost" size="icon" aria-label="Close assistant" onClick={() => onOpenChange(false)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+            <Button type="button" variant="ghost" size="icon" aria-label="Close assistant" onClick={() => onOpenChange(false)}>
+              <X className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
         <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.length === 0 ? (
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">Try a question about this month.</p>
+              <p className="text-sm text-muted-foreground">Ask about spending, budgets, merchants, or savings.</p>
               {PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   className="block w-full rounded-xl border border-border bg-muted/40 px-3 py-2 text-left text-sm hover:bg-muted"
-                  onClick={() => submit(prompt)}
+                  onClick={() => void submit(prompt)}
                 >
                   {prompt}
                 </button>
@@ -164,19 +131,29 @@ export function AssistantPanel({
               )}
             >
               {message.role === "user" ? (
-                messageText(message)
+                message.text
               ) : (
                 <div className="prose-sm [&_ul]:list-disc [&_ul]:pl-4 [&_strong]:font-semibold">
-                  <ReactMarkdown>{messageText(message)}</ReactMarkdown>
-                  {message.parts.map((part, index) => (
-                    <ToolCard key={`${message.id}-${index}`} part={part} />
+                  <ReactMarkdown>{message.text}</ReactMarkdown>
+                  {message.cards?.map((card) => (
+                    <div key={card.title} className="mt-2 rounded-xl border border-border bg-background/70 p-2 text-xs">
+                      <p className="mb-1 font-medium">{card.title}</p>
+                      <ul className="space-y-1">
+                        {card.rows.map((row) => (
+                          <li key={row.label} className="flex justify-between gap-2">
+                            <span className="truncate text-muted-foreground">{row.label}</span>
+                            <span className="tabular font-medium">{format(row.value)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
           ))}
 
-          {status === "submitted" || status === "streaming" ? (
+          {pending ? (
             <div className="flex items-center gap-1 px-1" aria-label="Assistant is typing">
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.2s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.1s]" />
@@ -192,9 +169,9 @@ export function AssistantPanel({
               onChange={(event) => setInput(event.target.value)}
               placeholder="Ask about spending or budgets"
               className="h-11 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none"
-              aria-label="Ask the money assistant"
+              aria-label="Ask the smart assistant"
             />
-            <Button type="submit" disabled={status !== "ready" || !input.trim()}>
+            <Button type="submit" disabled={pending || !input.trim()}>
               Send
             </Button>
           </div>

@@ -6,13 +6,10 @@ import { Card } from "@/components/ui/card";
 import { CardHeader } from "@/components/ui/card-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SourceBadge } from "@/components/source-badge";
-
 type Briefing = {
   month: string;
   insights: string[];
   tip: string;
-  source: "model" | "fallback";
 };
 
 export function MonthlyBriefing({ month }: { month: string }) {
@@ -24,7 +21,7 @@ export function MonthlyBriefing({ month }: { month: string }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(regenerate ? "/api/ai/briefing" : `/api/ai/briefing?month=${month}`, {
+      const response = await fetch(regenerate ? "/api/assistant/briefing" : `/api/assistant/briefing?month=${month}`, {
         method: regenerate ? "POST" : "GET",
         headers: regenerate ? { "Content-Type": "application/json" } : undefined,
         body: regenerate ? JSON.stringify({ month, regenerate: true }) : undefined,
@@ -40,7 +37,7 @@ export function MonthlyBriefing({ month }: { month: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/ai/briefing?month=${month}`)
+    fetch(`/api/assistant/briefing?month=${month}`)
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load the monthly briefing");
         return response.json();
@@ -66,10 +63,9 @@ export function MonthlyBriefing({ month }: { month: string }) {
     <Card data-testid="monthly-briefing">
       <CardHeader
         title="Monthly briefing"
-        description="Three or four signals from this month, plus one next step."
+        description="Signals from this month, plus one next step."
         action={
           <div className="flex items-center gap-2">
-            {data ? <SourceBadge source={data.source} /> : null}
             <Button type="button" variant="outline" size="sm" onClick={() => void load(true)} disabled={loading}>
               <RefreshCw className="h-3.5 w-3.5" />
               Regenerate

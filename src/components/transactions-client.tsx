@@ -13,9 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/modal";
 import { MonthSelect } from "@/components/month-select";
-import { formatINR } from "@/lib/money";
 import { formatYearMonth, toISODate } from "@/lib/dates";
-import { SourceBadge } from "@/components/source-badge";
+import { useCurrency } from "@/components/currency-provider";
 
 type Category = { id: string; name: string; type: "INCOME" | "EXPENSE"; color: string };
 type Transaction = {
@@ -49,11 +48,11 @@ export function TransactionsClient() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { format } = useCurrency();
   const [suggestion, setSuggestion] = useState<{
     categoryId: string;
     categoryName: string;
     confidence: number;
-    source: "model" | "fallback";
   } | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -154,7 +153,7 @@ export function TransactionsClient() {
       return;
     }
     const handle = window.setTimeout(() => {
-      fetch("/api/ai/suggest-category", {
+      fetch("/api/assistant/suggest-category", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: note, type: activeForm.type }),
@@ -341,7 +340,7 @@ export function TransactionsClient() {
                   </td>
                   <td className={`px-4 py-3 font-medium tabular ${item.type === "INCOME" ? "text-success" : "text-foreground"}`}>
                     {item.type === "INCOME" ? "+" : "-"}
-                    {formatINR(item.amount)}
+                    {format(item.amount)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
@@ -479,7 +478,6 @@ export function TransactionsClient() {
                   Suggested category: <strong>{suggestion.categoryName}</strong> ·{" "}
                   {Math.round(suggestion.confidence * 100)}% confidence
                 </span>
-                <SourceBadge source={suggestion.source} />
               </button>
             ) : null}
           </div>
