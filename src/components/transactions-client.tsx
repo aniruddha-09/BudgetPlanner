@@ -317,7 +317,7 @@ export function TransactionsClient() {
 
       <div className="flex items-center justify-between text-sm">
         <p className="text-muted-foreground">
-          Page {page} of {pages}
+          {total} transaction{total === 1 ? "" : "s"} · Page {page} of {pages}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
