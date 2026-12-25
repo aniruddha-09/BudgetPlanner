@@ -13,10 +13,6 @@ export default defineConfig({
     command: "npm run start -- --port 3000",
     url: "http://127.0.0.1:3000/login",
     reuseExistingServer: true,
-    env: {
-      ...process.env,
-      AI_FORCE_FALLBACK: process.env.AI_FORCE_FALLBACK ?? "1",
-    },
     timeout: 120_000,
   },
   projects: [
