@@ -1,7 +1,7 @@
-export default function Home() {
-  return (
-    <main className="flex flex-1 items-center justify-center p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">BudgetPlanner</h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+
+export default async function Home() {
+  const session = await auth();
+  redirect(session?.user ? "/dashboard" : "/login");
 }
