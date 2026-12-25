@@ -18,42 +18,40 @@ const prisma = new PrismaClient({ adapter });
 
 const DEMO_EMAIL = "demo@budgetplanner.app";
 const DEMO_PASSWORD = "Demo@1234";
+export const DEMO_SEED_VERSION = 2;
 
 function iso(year: number, month: number, day: number) {
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return `${year}-${String(month).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
 }
 
-async function main() {
-  const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
-  if (existing) {
-    console.log(`Demo user ${DEMO_EMAIL} already exists; skipping seed.`);
-    return;
-  }
+function vary(base: number, monthIndex: number, swing: number) {
+  const wave = Math.sin((monthIndex + 1) * 0.9) * swing;
+  return Math.round((base + wave) * 100) / 100;
+}
 
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
-  const user = await prisma.user.create({
-    data: {
-      name: "Demo User",
-      email: DEMO_EMAIL,
-      passwordHash,
-    },
-  });
+async function wipeDemoUserData(userId: string) {
+  await prisma.transaction.deleteMany({ where: { userId } });
+  await prisma.budget.deleteMany({ where: { userId } });
+  await prisma.recurringTransaction.deleteMany({ where: { userId } });
+  await prisma.category.deleteMany({ where: { userId } });
+}
 
+async function seedDemoData(userId: string) {
   await prisma.category.createMany({
     data: DEFAULT_CATEGORIES.map((category) => ({
       ...category,
-      userId: user.id,
+      userId,
       isDefault: true,
     })),
   });
 
-  const categories = await prisma.category.findMany({ where: { userId: user.id } });
+  const categories = await prisma.category.findMany({ where: { userId } });
   const byName = Object.fromEntries(categories.map((category) => [category.name, category]));
 
   const now = new Date();
-  const months = [2, 1, 0].map((offset) =>
-    addMonths({ year: now.getFullYear(), month: now.getMonth() + 1 }, -offset),
+  const months = Array.from({ length: 12 }, (_, index) =>
+    addMonths({ year: now.getFullYear(), month: now.getMonth() + 1 }, index - 11),
   );
 
   const rows: {
@@ -66,141 +64,168 @@ async function main() {
   }[] = [];
 
   for (const [index, month] of months.entries()) {
-    const salaryBump = index * 1500;
+    const festive = month.month === 10 || month.month === 11 || month.month === 12;
     rows.push(
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Salary.id,
         type: "INCOME",
-        amount: 85000 + salaryBump,
+        amount: 85000 + Math.min(index, 8) * 500,
         date: parseISODate(iso(month.year, month.month, 1)),
-        note: "Monthly salary",
+        note: "Acme Payroll · Monthly salary",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Freelance.id,
         type: "INCOME",
-        amount: 12000 + index * 500,
+        amount: vary(11000, index, 1800),
         date: parseISODate(iso(month.year, month.month, 18)),
-        note: "Weekend consulting",
+        note: "Studio North · Weekend consulting",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Housing.id,
         type: "EXPENSE",
         amount: 22000,
         date: parseISODate(iso(month.year, month.month, 3)),
-        note: "Apartment rent",
+        note: "NoBroker · Apartment rent",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Utilities.id,
         type: "EXPENSE",
-        amount: 2450 + index * 80,
+        amount: vary(2480, index, 220),
         date: parseISODate(iso(month.year, month.month, 8)),
-        note: "Electricity and internet",
+        note: "Tata Power · Electricity and internet",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Groceries.id,
         type: "EXPENSE",
-        amount: 3180,
+        amount: vary(3180, index, 260),
         date: parseISODate(iso(month.year, month.month, 6)),
-        note: "BigBasket weekly order",
+        note: "BigBasket · Weekly order",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Groceries.id,
         type: "EXPENSE",
-        amount: 2760,
+        amount: vary(2760, index, 180),
         date: parseISODate(iso(month.year, month.month, 13)),
-        note: "Local kirana and vegetables",
+        note: "Nature's Basket · Kirana and vegetables",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Groceries.id,
         type: "EXPENSE",
-        amount: 2940,
+        amount: vary(2940, index, 210),
         date: parseISODate(iso(month.year, month.month, 21)),
-        note: "Monthly staples",
+        note: "DMart · Monthly staples",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Transport.id,
         type: "EXPENSE",
         amount: 1850,
         date: parseISODate(iso(month.year, month.month, 4)),
-        note: "Metro card recharge",
+        note: "DMRC · Metro card recharge",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Transport.id,
         type: "EXPENSE",
-        amount: 920,
+        amount: vary(780, index, 160),
         date: parseISODate(iso(month.year, month.month, 16)),
-        note: "Cab to airport",
+        note: "Uber · Cab rides",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Dining.id,
         type: "EXPENSE",
-        amount: 1450,
+        amount: vary(festive ? 2100 : 1450, index, 240),
         date: parseISODate(iso(month.year, month.month, 9)),
-        note: "Dinner with friends",
+        note: "Farzi Cafe · Dinner with friends",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Dining.id,
         type: "EXPENSE",
-        amount: 680,
+        amount: vary(680, index, 90),
         date: parseISODate(iso(month.year, month.month, 22)),
-        note: "Office lunch",
+        note: "Blue Tokai · Office lunch",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Healthcare.id,
         type: "EXPENSE",
-        amount: 799,
+        amount: vary(799, index, 120),
         date: parseISODate(iso(month.year, month.month, 11)),
-        note: "Pharmacy",
+        note: "Apollo Pharmacy · Medicines",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Shopping.id,
         type: "EXPENSE",
-        amount: 2499 + index * 200,
+        amount: vary(festive ? 4200 : 2499, index, 350),
         date: parseISODate(iso(month.year, month.month, 14)),
-        note: "Household items",
+        note: "Myntra · Household and apparel",
       },
       {
-        userId: user.id,
+        userId,
         categoryId: byName.Entertainment.id,
         type: "EXPENSE",
         amount: 649,
         date: parseISODate(iso(month.year, month.month, 5)),
-        note: "Streaming subscription",
+        note: "Netflix · Streaming subscription",
       },
       {
-        userId: user.id,
+        userId,
+        categoryId: byName.Entertainment.id,
+        type: "EXPENSE",
+        amount: vary(festive ? 1800 : 899, index, 200),
+        date: parseISODate(iso(month.year, month.month, 24)),
+        note: "BookMyShow · Movies and events",
+      },
+      {
+        userId,
         categoryId: byName.Education.id,
         type: "EXPENSE",
         amount: 1999,
         date: parseISODate(iso(month.year, month.month, 19)),
-        note: "Online course",
+        note: "Coursera · Online course",
       },
     );
   }
 
-  const current = months[2];
+  const current = months[months.length - 1];
   const start = months[0];
+
+  const groceriesThisMonth = rows
+    .filter(
+      (row) =>
+        row.categoryId === byName.Groceries.id &&
+        row.date >= parseISODate(iso(current.year, current.month, 1)),
+    )
+    .reduce((sum, row) => sum + row.amount, 0);
+  if (groceriesThisMonth <= 8000) {
+    rows.push({
+      userId,
+      categoryId: byName.Groceries.id,
+      type: "EXPENSE",
+      amount: 8000 - groceriesThisMonth + 880,
+      date: parseISODate(iso(current.year, current.month, 26)),
+      note: "BigBasket · Top-up order",
+    });
+  }
+
   const recurring = await Promise.all([
     prisma.recurringTransaction.create({
       data: {
-        userId: user.id,
+        userId,
         categoryId: byName.Salary.id,
         type: "INCOME",
-        amount: 85000,
-        note: "Monthly salary",
+        amount: 89000,
+        note: "Acme Payroll · Monthly salary",
         frequency: "MONTHLY",
         startDate: parseISODate(iso(start.year, start.month, 1)),
         lastMaterializedOn: parseISODate(iso(current.year, current.month, 1)),
@@ -208,11 +233,11 @@ async function main() {
     }),
     prisma.recurringTransaction.create({
       data: {
-        userId: user.id,
+        userId,
         categoryId: byName.Housing.id,
         type: "EXPENSE",
         amount: 22000,
-        note: "Apartment rent",
+        note: "NoBroker · Apartment rent",
         frequency: "MONTHLY",
         startDate: parseISODate(iso(start.year, start.month, 3)),
         lastMaterializedOn: parseISODate(iso(current.year, current.month, 3)),
@@ -220,11 +245,11 @@ async function main() {
     }),
     prisma.recurringTransaction.create({
       data: {
-        userId: user.id,
+        userId,
         categoryId: byName.Entertainment.id,
         type: "EXPENSE",
         amount: 649,
-        note: "Streaming subscription",
+        note: "Netflix · Streaming subscription",
         frequency: "MONTHLY",
         startDate: parseISODate(iso(start.year, start.month, 5)),
         lastMaterializedOn: parseISODate(iso(current.year, current.month, 5)),
@@ -232,32 +257,77 @@ async function main() {
     }),
   ]);
 
-  const recurringByNote = {
-    "Monthly salary": recurring[0].id,
-    "Apartment rent": recurring[1].id,
-    "Streaming subscription": recurring[2].id,
+  const recurringByNote: Record<string, string> = {
+    "Acme Payroll · Monthly salary": recurring[0].id,
+    "NoBroker · Apartment rent": recurring[1].id,
+    "Netflix · Streaming subscription": recurring[2].id,
   };
 
   await prisma.transaction.createMany({
     data: rows.map((row) => ({
       ...row,
-      recurringId: recurringByNote[row.note as keyof typeof recurringByNote],
+      recurringId: recurringByNote[row.note],
     })),
   });
 
+  const budgetCategories = [
+    ["Housing", 23000],
+    ["Groceries", 8000],
+    ["Transport", 4000],
+    ["Dining", 4500],
+    ["Utilities", 3200],
+    ["Shopping", 3500],
+    ["Entertainment", 2500],
+    ["Healthcare", 2000],
+    ["Education", 2500],
+  ] as const;
+
   await prisma.budget.createMany({
-    data: [
-      { userId: user.id, categoryId: byName.Housing.id, year: current.year, month: current.month, amount: 23000 },
-      { userId: user.id, categoryId: byName.Groceries.id, year: current.year, month: current.month, amount: 8000 },
-      { userId: user.id, categoryId: byName.Transport.id, year: current.year, month: current.month, amount: 4000 },
-      { userId: user.id, categoryId: byName.Dining.id, year: current.year, month: current.month, amount: 2500 },
-      { userId: user.id, categoryId: byName.Utilities.id, year: current.year, month: current.month, amount: 3000 },
-      { userId: user.id, categoryId: byName.Shopping.id, year: current.year, month: current.month, amount: 3000 },
-      { userId: user.id, categoryId: byName.Entertainment.id, year: current.year, month: current.month, amount: 1500 },
-    ],
+    data: months.flatMap((month) =>
+      budgetCategories.map(([name, amount]) => ({
+        userId,
+        categoryId: byName[name].id,
+        year: month.year,
+        month: month.month,
+        amount,
+      })),
+    ),
   });
 
-  console.log(`Seeded ${DEMO_EMAIL} with data from ${toISODate(parseISODate(iso(start.year, start.month, 1)))}`);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { demoSeedVersion: DEMO_SEED_VERSION },
+  });
+
+  console.log(
+    `Seeded ${DEMO_EMAIL} v${DEMO_SEED_VERSION} with data from ${toISODate(parseISODate(iso(start.year, start.month, 1)))}`,
+  );
+}
+
+async function main() {
+  const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
+
+  if (existing && existing.demoSeedVersion >= DEMO_SEED_VERSION) {
+    console.log(`Demo user ${DEMO_EMAIL} already has seed v${existing.demoSeedVersion}; skipping.`);
+    return;
+  }
+
+  if (existing) {
+    console.log(`Refreshing demo user ${DEMO_EMAIL} to seed v${DEMO_SEED_VERSION}.`);
+    await wipeDemoUserData(existing.id);
+    await seedDemoData(existing.id);
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const user = await prisma.user.create({
+    data: {
+      name: "Demo User",
+      email: DEMO_EMAIL,
+      passwordHash,
+    },
+  });
+  await seedDemoData(user.id);
 }
 
 main()
