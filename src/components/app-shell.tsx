@@ -87,6 +87,12 @@ export function AppShell({
       ) : null}
 
       <div className="flex min-h-screen flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2"
+        >
+          Skip to content
+        </a>
         <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <Button
@@ -115,7 +121,9 @@ export function AppShell({
             </Button>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main id="main-content" className="flex-1 px-4 py-6 lg:px-8">
+          {children}
+        </main>
       </div>
     </div>
   );
