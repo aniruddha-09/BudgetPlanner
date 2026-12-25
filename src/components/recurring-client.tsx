@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 import { toISODate } from "@/lib/dates";
 
 type Category = { id: string; name: string; type: "INCOME" | "EXPENSE" };
@@ -26,6 +26,7 @@ type Recurring = {
 };
 
 export function RecurringClient() {
+  const { format } = useCurrency();
   const [items, setItems] = useState<Recurring[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -220,7 +221,7 @@ export function RecurringClient() {
             <Card key={item.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">
-                  {item.category.name} · {formatINR(item.amount)}
+                  {item.category.name} · {format(item.amount)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {item.frequency.toLowerCase()} from {item.startDate}

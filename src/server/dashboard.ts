@@ -13,6 +13,7 @@ import {
 } from "@/lib/dates";
 import { buildInsights, budgetHealthScore, percentChange } from "@/lib/insights";
 import { toAmount } from "@/lib/money";
+import { getUserPreferences } from "@/server/preferences";
 
 export async function getDashboard(userId: string, monthParam?: string) {
   const month = parseYearMonth(monthParam);
@@ -147,11 +148,13 @@ export async function getDashboard(userId: string, monthParam?: string) {
     }
   }
 
+  const prefs = await getUserPreferences(userId);
   const insights = buildInsights({
     savingsRate: savingsRate(income, spent),
     previousSavingsRate: previousSavings,
     dayOfMonth,
     daysInMonth: days,
+    currency: prefs?.currency ?? "INR",
     categories: spendByCategory.map((category) => {
       const samples = averages.get(category.name) ?? [];
       const average =

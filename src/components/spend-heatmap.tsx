@@ -1,6 +1,6 @@
 "use client";
 
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -31,6 +31,7 @@ export function SpendHeatmap({
   days: { day: number; date: string; amount: number }[];
   month: string;
 }) {
+  const { format } = useCurrency();
   const [year, monthNumber] = month.split("-").map(Number);
   const firstWeekday = (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
   const max = Math.max(0, ...days.map((item) => item.amount));
@@ -59,7 +60,7 @@ export function SpendHeatmap({
           return (
             <div
               key={cell.key}
-              title={`${cell.date}: ${formatINR(cell.amount)}`}
+              title={`${cell.date}: ${format(cell.amount)}`}
               className={cn(
                 "flex aspect-square items-center justify-center rounded-lg text-[11px] tabular",
                 LEVEL_CLASS[level],

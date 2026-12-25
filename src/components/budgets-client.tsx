@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { MonthSelect } from "@/components/month-select";
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 import { formatYearMonth, parseYearMonth } from "@/lib/dates";
 
 type Category = { id: string; name: string; type: "INCOME" | "EXPENSE" };
@@ -24,6 +24,7 @@ type Budget = {
 };
 
 export function BudgetsClient() {
+  const { format } = useCurrency();
   const [month, setMonth] = useState(
     formatYearMonth({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }),
   );
@@ -186,7 +187,7 @@ export function BudgetsClient() {
                   <div>
                     <h2 className="font-semibold">{budget.category.name}</h2>
                     <p className="text-sm text-muted-foreground">
-                      {formatINR(budget.progress.spent)} of {formatINR(budget.amount)}
+                      {format(budget.progress.spent)} of {format(budget.amount)}
                     </p>
                   </div>
                 </div>

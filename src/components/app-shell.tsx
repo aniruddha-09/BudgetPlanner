@@ -9,6 +9,7 @@ import {
   PiggyBank,
   Repeat,
   Tags,
+  Settings,
   LogOut,
   Menu,
   X,
@@ -33,6 +34,7 @@ const NAV = [
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/recurring", label: "Recurring", icon: Repeat },
   { href: "/categories", label: "Categories", icon: Tags },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppShell({
@@ -209,7 +211,7 @@ export function AppShell({
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card/95 px-1 py-2 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-card/95 px-1 py-2 backdrop-blur lg:hidden"
         aria-label="Mobile"
       >
         {NAV.map((item) => {

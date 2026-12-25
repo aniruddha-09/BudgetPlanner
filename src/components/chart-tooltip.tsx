@@ -1,6 +1,6 @@
 "use client";
 
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 
 export function ChartTooltip({
   active,
@@ -11,6 +11,7 @@ export function ChartTooltip({
   payload?: { name?: string; value?: number; color?: string }[];
   label?: string;
 }) {
+  const { format } = useCurrency();
   if (!active || !payload?.length) return null;
 
   return (
@@ -23,7 +24,7 @@ export function ChartTooltip({
               <span className="h-2 w-2 rounded-full" style={{ background: item.color }} />
               {item.name}
             </span>
-            <span className="tabular font-medium">{formatINR(item.value ?? 0)}</span>
+            <span className="tabular font-medium">{format(item.value ?? 0)}</span>
           </p>
         ))}
       </div>

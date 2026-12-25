@@ -26,7 +26,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { Sparkline } from "@/components/sparkline";
 import { SpendHeatmap } from "@/components/spend-heatmap";
 import { MonthlyBriefing } from "@/components/monthly-briefing";
-import { formatINR } from "@/lib/money";
+import { useCurrency } from "@/components/currency-provider";
 import { formatYearMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -88,6 +88,7 @@ export function DashboardClient() {
   const [loading, setLoading] = useState(true);
   const [activeSlice, setActiveSlice] = useState<string | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(true);
+  const { format } = useCurrency();
 
   useEffect(() => {
     let cancelled = false;
@@ -173,7 +174,7 @@ export function DashboardClient() {
             <KpiCard
               label="Net balance"
               value={data.totals.remaining}
-              format={formatINR}
+              format={(value) => format(value)}
               delta={data.deltas.remaining}
               spark={data.sparklines.remaining}
               testId="total-remaining"
@@ -181,7 +182,7 @@ export function DashboardClient() {
             <KpiCard
               label="Income"
               value={data.totals.income}
-              format={formatINR}
+              format={(value) => format(value)}
               delta={data.deltas.income}
               spark={data.sparklines.income}
               testId="total-income"
@@ -189,7 +190,7 @@ export function DashboardClient() {
             <KpiCard
               label="Spent"
               value={data.totals.spent}
-              format={formatINR}
+              format={(value) => format(value)}
               delta={data.deltas.spent}
               spark={data.sparklines.spent}
               invert
@@ -229,7 +230,7 @@ export function DashboardClient() {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={(value) => formatINR(value, true)} width={78} tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={(value) => format(value, true)} width={78} tick={{ fontSize: 11 }} />
                     <Tooltip content={<ChartTooltip />} />
                     <Area type="monotone" dataKey="income" name="Income" stroke="#0f766e" fill="url(#incomeFill)" isAnimationActive={false} />
                     <Area type="monotone" dataKey="expense" name="Expense" stroke="#be123c" fill="url(#expenseFill)" isAnimationActive={false} />
@@ -301,7 +302,7 @@ export function DashboardClient() {
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                       <p className="text-xs text-muted-foreground">Spent</p>
-                      <p className="tabular text-sm font-semibold">{formatINR(data.totals.spent)}</p>
+                      <p className="tabular text-sm font-semibold">{format(data.totals.spent)}</p>
                     </div>
                   </div>
                   <ul className="space-y-2">
@@ -316,7 +317,7 @@ export function DashboardClient() {
                           <span className="h-2.5 w-2.5 rounded-full" style={{ background: category.color }} />
                           {category.name}
                         </span>
-                        <span className="tabular font-medium">{formatINR(category.amount)}</span>
+                        <span className="tabular font-medium">{format(category.amount)}</span>
                       </li>
                     ))}
                   </ul>
@@ -341,7 +342,7 @@ export function DashboardClient() {
                         <div className="mb-1 flex items-center justify-between text-sm">
                           <span>{budget.categoryName}</span>
                           <span className="tabular text-muted-foreground">
-                            {formatINR(budget.spent)} / {formatINR(budget.budget)}
+                            {format(budget.spent)} / {format(budget.budget)}
                           </span>
                         </div>
                         <div className="relative h-3 rounded-full bg-muted">
@@ -349,7 +350,7 @@ export function DashboardClient() {
                           <span
                             className="absolute top-[-3px] h-4 w-0.5 rounded-full bg-foreground/70"
                             style={{ left: `${budgetMark}%` }}
-                            title={`Budget ${formatINR(budget.budget)}`}
+                            title={`Budget ${format(budget.budget)}`}
                           />
                         </div>
                       </li>
@@ -370,7 +371,7 @@ export function DashboardClient() {
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h2 className="text-base font-semibold">Budget burn-down</h2>
                 <p className="tabular text-sm font-medium" data-testid="projected-spend">
-                  Projected {formatINR(data.projectedMonthEnd)}
+                  Projected {format(data.projectedMonthEnd)}
                 </p>
               </div>
               <div className="h-64" role="img" aria-label="Cumulative spend versus budget pace">
@@ -384,7 +385,7 @@ export function DashboardClient() {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="day" />
-                    <YAxis tickFormatter={(value) => formatINR(value, true)} width={78} />
+                    <YAxis tickFormatter={(value) => format(value, true)} width={78} />
                     <Tooltip content={<ChartTooltip />} />
                     <Line type="monotone" dataKey="budgetPace" name="Ideal pace" stroke="#94a3b8" strokeDasharray="6 4" dot={false} isAnimationActive={false} />
                     <Area type="monotone" dataKey="actual" name="Actual" stroke="#0f766e" fill="url(#actualFill)" isAnimationActive={false} />
@@ -398,6 +399,9 @@ export function DashboardClient() {
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
               <h2 className="mb-4 text-base font-semibold">Top merchants</h2>
+              {data.topMerchants.length === 0 ? (
+                <EmptyState title="No merchants yet" description="Add an expense with a note to see where money is going." />
+              ) : (
               <ul className="space-y-3">
                 {data.topMerchants.map((merchant) => {
                   const max = data.topMerchants[0]?.amount || 1;
@@ -405,7 +409,7 @@ export function DashboardClient() {
                     <li key={merchant.name}>
                       <div className="mb-1 flex items-center justify-between text-sm">
                         <span>{merchant.name}</span>
-                        <span className="tabular font-medium">{formatINR(merchant.amount)}</span>
+                        <span className="tabular font-medium">{format(merchant.amount)}</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted">
                         <div
@@ -417,10 +421,17 @@ export function DashboardClient() {
                   );
                 })}
               </ul>
+              )}
             </Card>
 
             <Card>
               <h2 className="mb-4 text-base font-semibold">Recent transactions</h2>
+              {data.recentTransactions.length === 0 ? (
+                <EmptyState
+                  title="No transactions yet"
+                  description="Add your first income or expense to start this month."
+                />
+              ) : (
               <ul className="space-y-3" data-testid="recent-transactions">
                 {data.recentTransactions.map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-3">
@@ -440,11 +451,12 @@ export function DashboardClient() {
                     </div>
                     <span className={cn("tabular text-sm font-semibold", item.type === "INCOME" ? "text-success" : "text-foreground")}>
                       {item.type === "INCOME" ? "+" : "-"}
-                      {formatINR(item.amount)}
+                      {format(item.amount)}
                     </span>
                   </li>
                 ))}
               </ul>
+              )}
             </Card>
           </div>
         </>

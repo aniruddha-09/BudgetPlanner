@@ -11,6 +11,7 @@ const ACTIONS = [
   { href: "/budgets", label: "Go to budgets" },
   { href: "/recurring", label: "Go to recurring" },
   { href: "/categories", label: "Go to categories" },
+  { href: "/settings", label: "Go to settings" },
 ];
 
 export function CommandPalette({
@@ -42,7 +43,7 @@ export function CommandPalette({
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const extras = [
-      onAssistant ? { href: "assistant", label: "Open money assistant" } : null,
+      onAssistant ? { href: "assistant", label: "Open smart assistant" } : null,
       onQuickAdd ? { href: "quick-add", label: "Quick add from a phrase" } : null,
     ].filter((item): item is { href: string; label: string } => Boolean(item));
     const filtered = [...extras, ...ACTIONS].filter((item) => item.label.toLowerCase().includes(needle));
