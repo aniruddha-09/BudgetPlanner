@@ -177,15 +177,18 @@ export function BudgetsClient() {
           description="Set a limit for groceries, dining, or any other expense category."
         />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {items.map((budget) => (
             <Card key={budget.id}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h2 className="font-semibold">{budget.category.name}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {formatINR(budget.progress.spent)} of {formatINR(budget.amount)}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <BudgetRing percent={budget.progress.percent} status={budget.progress.status} />
+                  <div>
+                    <h2 className="font-semibold">{budget.category.name}</h2>
+                    <p className="text-sm text-muted-foreground">
+                      {formatINR(budget.progress.spent)} of {formatINR(budget.amount)}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {budget.progress.status !== "ok" ? (
@@ -206,5 +209,35 @@ export function BudgetsClient() {
         </div>
       )}
     </div>
+  );
+}
+
+function BudgetRing({
+  percent,
+  status,
+}: {
+  percent: number;
+  status: "ok" | "warning" | "over";
+}) {
+  const radius = 18;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.min(100, Math.max(0, percent));
+  const color = status === "over" ? "var(--danger)" : status === "warning" ? "var(--warning)" : "var(--primary)";
+  return (
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-label={`${Math.round(percent)} percent used`}>
+      <circle cx="24" cy="24" r={radius} stroke="var(--muted)" strokeWidth="5" fill="none" />
+      <circle
+        cx="24"
+        cy="24"
+        r={radius}
+        stroke={color}
+        strokeWidth="5"
+        fill="none"
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference - (clamped / 100) * circumference}
+        strokeLinecap="round"
+        transform="rotate(-90 24 24)"
+      />
+    </svg>
   );
 }

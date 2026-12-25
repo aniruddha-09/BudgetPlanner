@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,12 +35,13 @@ const emptyForm = {
 };
 
 export function TransactionsClient() {
+  const searchParams = useSearchParams();
   const [month, setMonth] = useState(
     formatYearMonth({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 }),
   );
   const [categoryId, setCategoryId] = useState("");
   const [type, setType] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [page, setPage] = useState(1);
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Transaction[]>([]);
@@ -52,8 +54,8 @@ export function TransactionsClient() {
   const pageSize = 10;
 
   const filteredCategories = useMemo(
-    () => categories.filter((category) => category.type === form.type),
-    [categories, form.type],
+    () => categories.filter((category) => category.type === (open ? form.type : "EXPENSE")),
+    [categories, form.type, open],
   );
 
   async function load() {
@@ -129,6 +131,16 @@ export function TransactionsClient() {
     setOpen(true);
   }
 
+  const createRequested = searchParams.get("new") === "1" && categories.length > 0 && !editing;
+  const modalOpen = open || createRequested;
+  const activeForm =
+    createRequested && !open
+      ? {
+          ...emptyForm,
+          categoryId: categories.find((category) => category.type === "EXPENSE")?.id ?? "",
+        }
+      : form;
+
   function openEdit(transaction: Transaction) {
     setEditing(transaction);
     setForm({
@@ -144,11 +156,11 @@ export function TransactionsClient() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const payload = {
-      type: form.type,
-      amount: Number(form.amount),
-      date: form.date,
-      categoryId: form.categoryId,
-      note: form.note,
+      type: activeForm.type,
+      amount: Number(activeForm.amount),
+      date: activeForm.date,
+      categoryId: activeForm.categoryId,
+      note: activeForm.note,
     };
     const response = await fetch(editing ? `/api/transactions/${editing.id}` : "/api/transactions", {
       method: editing ? "PATCH" : "POST",
@@ -162,6 +174,9 @@ export function TransactionsClient() {
     }
     toast.success(editing ? "Transaction updated" : "Transaction added");
     setOpen(false);
+    if (searchParams.get("new") === "1") {
+      window.history.replaceState(null, "", "/transactions");
+    }
     await load();
   }
 
@@ -278,7 +293,7 @@ export function TransactionsClient() {
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-border text-muted-foreground">
+            <thead className="sticky top-0 border-b border-border bg-card text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">Date</th>
                 <th className="px-4 py-3 font-medium">Category</th>
@@ -297,7 +312,10 @@ export function TransactionsClient() {
                   <td className="px-4 py-3">
                     <Badge tone={item.type === "INCOME" ? "success" : "neutral"}>{item.type}</Badge>
                   </td>
-                  <td className="px-4 py-3 font-medium">{formatINR(item.amount)}</td>
+                  <td className={`px-4 py-3 font-medium tabular ${item.type === "INCOME" ? "text-success" : "text-foreground"}`}>
+                    {item.type === "INCOME" ? "+" : "-"}
+                    {formatINR(item.amount)}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <Button type="button" size="sm" variant="outline" onClick={() => openEdit(item)}>
@@ -335,17 +353,27 @@ export function TransactionsClient() {
         </div>
       </div>
 
-      <Modal title={editing ? "Edit transaction" : "Add transaction"} open={open} onClose={() => setOpen(false)}>
+      <Modal
+        title={editing ? "Edit transaction" : "Add transaction"}
+        open={modalOpen}
+        onClose={() => {
+          setOpen(false);
+          if (searchParams.get("new") === "1") {
+            window.history.replaceState(null, "", "/transactions");
+          }
+        }}
+      >
         <form className="space-y-3" onSubmit={onSubmit}>
           <div>
             <Label htmlFor="tx-type">Type</Label>
             <Select
               id="tx-type"
-              value={form.type}
+              value={activeForm.type}
               onChange={(event) => {
                 const nextType = event.target.value as "INCOME" | "EXPENSE";
+                setOpen(true);
                 setForm({
-                  ...form,
+                  ...activeForm,
                   type: nextType,
                   categoryId: categories.find((category) => category.type === nextType)?.id ?? "",
                 });
@@ -363,8 +391,11 @@ export function TransactionsClient() {
               min="0.01"
               step="0.01"
               required
-              value={form.amount}
-              onChange={(event) => setForm({ ...form, amount: event.target.value })}
+              value={activeForm.amount}
+              onChange={(event) => {
+                setOpen(true);
+                setForm({ ...activeForm, amount: event.target.value });
+              }}
             />
           </div>
           <div>
@@ -373,8 +404,11 @@ export function TransactionsClient() {
               id="tx-date"
               type="date"
               required
-              value={form.date}
-              onChange={(event) => setForm({ ...form, date: event.target.value })}
+              value={activeForm.date}
+              onChange={(event) => {
+                setOpen(true);
+                setForm({ ...activeForm, date: event.target.value });
+              }}
             />
           </div>
           <div>
@@ -382,8 +416,11 @@ export function TransactionsClient() {
             <Select
               id="tx-category"
               required
-              value={form.categoryId}
-              onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
+              value={activeForm.categoryId}
+              onChange={(event) => {
+                setOpen(true);
+                setForm({ ...activeForm, categoryId: event.target.value });
+              }}
             >
               {filteredCategories.map((category) => (
                 <option key={category.id} value={category.id}>
@@ -396,8 +433,11 @@ export function TransactionsClient() {
             <Label htmlFor="tx-note">Note</Label>
             <Textarea
               id="tx-note"
-              value={form.note}
-              onChange={(event) => setForm({ ...form, note: event.target.value })}
+              value={activeForm.note}
+              onChange={(event) => {
+                setOpen(true);
+                setForm({ ...activeForm, note: event.target.value });
+              }}
             />
           </div>
           <Button className="w-full" type="submit">
