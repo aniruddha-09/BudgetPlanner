@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signupSchema } from "@/lib/validations";
-import { ensureDefaultCategories } from "@/server/categories";
 import { badRequest } from "@/lib/auth-guard";
 
 export async function POST(request: Request) {
@@ -24,10 +23,9 @@ export async function POST(request: Request) {
       name: parsed.data.name,
       email: parsed.data.email,
       passwordHash,
+      onboardingCompleted: false,
     },
   });
-
-  await ensureDefaultCategories(user.id);
 
   return Response.json({ id: user.id, email: user.email, name: user.name }, { status: 201 });
 }

@@ -1,15 +1,4 @@
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const inrCompactFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+import { currencyMeta } from "@/lib/currency";
 
 export function toAmount(value: unknown): number {
   if (typeof value === "number") {
@@ -30,9 +19,20 @@ export function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-export function formatINR(value: unknown, compact = false): string {
+export function formatMoney(value: unknown, currency = "INR", compact = false): string {
+  const meta = currencyMeta(currency);
   const amount = roundMoney(toAmount(value));
-  return compact ? inrCompactFormatter.format(amount) : inrFormatter.format(amount);
+  const fractionDigits = meta.code === "JPY" ? 0 : compact ? 0 : 2;
+  return new Intl.NumberFormat(meta.locale, {
+    style: "currency",
+    currency: meta.code,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(amount);
+}
+
+export function formatINR(value: unknown, compact = false): string {
+  return formatMoney(value, "INR", compact);
 }
 
 export function formatINRNumber(value: unknown): string {

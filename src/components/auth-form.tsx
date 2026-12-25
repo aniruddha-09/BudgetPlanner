@@ -49,7 +49,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       }
 
       toast.success(mode === "signup" ? "Account created" : "Signed in");
-      router.push(searchParams.get("from") || "/dashboard");
+      router.push(mode === "signup" ? "/onboarding" : searchParams.get("from") || "/dashboard");
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
@@ -70,7 +70,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             See cash flow, budgets, and savings in one calm workspace.
           </h2>
           <p className="mt-4 max-w-md text-sm text-slate-300">
-            Track income and expenses in rupees, set monthly limits, and catch overspend before the month closes.
+            Track income and expenses in your currency, set monthly limits, and catch overspend before the month closes.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -90,8 +90,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "login"
-              ? "Track spending, budgets, and monthly savings in one place."
-              : "Start with default categories and add your own as you go."}
+              ? "Use your own account, or try the demo workspace."
+              : "Create a personal account, then choose currency, categories, and budgets."}
           </p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
@@ -124,6 +124,33 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Button className="w-full" type="submit" disabled={pending}>
               {pending ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
             </Button>
+            {mode === "login" ? (
+              <Button
+                className="w-full"
+                type="button"
+                variant="outline"
+                data-testid="try-demo"
+                disabled={pending}
+                onClick={async () => {
+                  setPending(true);
+                  setError(null);
+                  const result = await signIn("credentials", {
+                    email: "demo@budgetplanner.app",
+                    password: "Demo@1234",
+                    redirect: false,
+                  });
+                  setPending(false);
+                  if (result?.error) {
+                    setError("Could not open the demo account");
+                    return;
+                  }
+                  router.push("/dashboard");
+                  router.refresh();
+                }}
+              >
+                Try Demo Account
+              </Button>
+            ) : null}
           </form>
 
           <p className="mt-4 text-sm text-muted-foreground">
