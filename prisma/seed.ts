@@ -18,7 +18,7 @@ const prisma = new PrismaClient({ adapter });
 
 const DEMO_EMAIL = "demo@budgetplanner.app";
 const DEMO_PASSWORD = "Demo@1234";
-export const DEMO_SEED_VERSION = 2;
+export const DEMO_SEED_VERSION = 3;
 
 function iso(year: number, month: number, day: number) {
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -34,6 +34,7 @@ async function wipeDemoUserData(userId: string) {
   await prisma.transaction.deleteMany({ where: { userId } });
   await prisma.budget.deleteMany({ where: { userId } });
   await prisma.recurringTransaction.deleteMany({ where: { userId } });
+  await prisma.monthlyBriefing.deleteMany({ where: { userId } });
   await prisma.category.deleteMany({ where: { userId } });
 }
 
@@ -296,7 +297,12 @@ async function seedDemoData(userId: string) {
 
   await prisma.user.update({
     where: { id: userId },
-    data: { demoSeedVersion: DEMO_SEED_VERSION },
+    data: {
+      demoSeedVersion: DEMO_SEED_VERSION,
+      currency: "INR",
+      savingsGoalPercent: 20,
+      onboardingCompleted: true,
+    },
   });
 
   console.log(
@@ -325,6 +331,9 @@ async function main() {
       name: "Demo User",
       email: DEMO_EMAIL,
       passwordHash,
+      currency: "INR",
+      savingsGoalPercent: 20,
+      onboardingCompleted: true,
     },
   });
   await seedDemoData(user.id);

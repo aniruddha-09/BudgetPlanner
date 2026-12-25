@@ -23,8 +23,13 @@ model User {
   email        String   @unique
   passwordHash    String
   demoSeedVersion Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  currency            String   @default("INR")
+  monthlyIncomeTarget Decimal? @db.Decimal(12, 2)
+  savingsGoalPercent  Float    @default(20)
+  themePreference     String   @default("system")
+  onboardingCompleted Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   categories   Category[]
   transactions Transaction[]
