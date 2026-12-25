@@ -48,12 +48,20 @@ export function createPgPoolConfig(connectionString: string): PoolConfig {
   parsed.searchParams.delete("pool_timeout");
 
   const sslmode = parsed.searchParams.get("sslmode");
+  parsed.searchParams.delete("sslmode");
+  parsed.searchParams.delete("sslrootcert");
+  parsed.searchParams.delete("sslcert");
+  parsed.searchParams.delete("sslkey");
+  parsed.searchParams.delete("uselibpqcompat");
+
   const localHost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
   const needsSsl =
-    !localHost ||
     sslmode === "require" ||
+    sslmode === "prefer" ||
     sslmode === "verify-ca" ||
     sslmode === "verify-full" ||
+    sslmode === "no-verify" ||
+    (!localHost && sslmode !== "disable") ||
     parsed.hostname.includes("supabase") ||
     parsed.hostname.includes("neon.tech");
 

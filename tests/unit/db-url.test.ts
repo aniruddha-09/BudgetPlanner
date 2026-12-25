@@ -54,10 +54,11 @@ describe("createPgPoolConfig", () => {
 
   it("enables SSL and a small pool for the Supabase pooler", () => {
     const config = createPgPoolConfig(
-      "postgresql://user:pass@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1",
+      "postgresql://user:pass@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&sslmode=require",
     );
     expect(config.ssl).toEqual({ rejectUnauthorized: false });
     expect(config.max).toBe(1);
     expect(config.connectionString).not.toContain("pgbouncer=true");
+    expect(config.connectionString).not.toContain("sslmode=");
   });
 });
