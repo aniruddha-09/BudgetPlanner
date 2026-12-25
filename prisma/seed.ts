@@ -4,8 +4,16 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { DEFAULT_CATEGORIES } from "../src/lib/default-categories";
 import { addMonths, parseISODate, toISODate } from "../src/lib/dates";
+import { createPgPoolConfig, getSeedDatabaseUrl } from "../src/lib/db-url";
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+const connectionString = getSeedDatabaseUrl();
+if (!connectionString) {
+  throw new Error(
+    "No database URL found. Set DATABASE_URL, DIRECT_URL, POSTGRES_URL_NON_POOLING, or POSTGRES_PRISMA_URL.",
+  );
+}
+
+const adapter = new PrismaPg(createPgPoolConfig(connectionString));
 const prisma = new PrismaClient({ adapter });
 
 const DEMO_EMAIL = "demo@budgetplanner.app";
@@ -17,11 +25,11 @@ function iso(year: number, month: number, day: number) {
 }
 
 async function main() {
-  await prisma.transaction.deleteMany();
-  await prisma.budget.deleteMany();
-  await prisma.recurringTransaction.deleteMany();
-  await prisma.category.deleteMany();
-  await prisma.user.deleteMany({ where: { email: DEMO_EMAIL } });
+  const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
+  if (existing) {
+    console.log(`Demo user ${DEMO_EMAIL} already exists; skipping seed.`);
+    return;
+  }
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
   const user = await prisma.user.create({
