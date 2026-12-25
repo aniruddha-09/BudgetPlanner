@@ -10,6 +10,10 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 
 ![Budgets](docs/screenshots/budgets.png)
 
+![Categories](docs/screenshots/categories.png)
+
+![Recurring](docs/screenshots/recurring.png)
+
 ## Features
 
 - Email and password accounts, with every record scoped to the signed-in user
