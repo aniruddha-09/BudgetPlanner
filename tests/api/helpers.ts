@@ -67,5 +67,19 @@ export async function createSignedInUser(prefix: string) {
   if (login.status !== 302 && login.status !== 200) {
     throw new Error(`Login failed: ${login.status}`);
   }
+  const onboard = await session.request("/api/onboarding", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: prefix,
+      currency: "INR",
+      monthlyIncomeTarget: null,
+      savingsGoalPercent: 20,
+      pack: "personal",
+    }),
+  });
+  if (!onboard.ok) {
+    throw new Error(`Onboarding failed: ${onboard.status} ${await onboard.text()}`);
+  }
   return { session, email, password };
 }

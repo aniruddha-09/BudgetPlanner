@@ -6,7 +6,7 @@ test("creates, edits, and deletes a transaction", async ({ page }) => {
   const auth = new AuthPage(page);
   const email = `tx-${Date.now()}@example.com`;
   await auth.signup("Txn User", email, "Password@123");
-  await auth.expectDashboard();
+  await auth.completeOnboarding();
 
   const transactions = new TransactionsPage(page);
   await transactions.goto();

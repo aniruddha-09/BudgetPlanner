@@ -26,6 +26,14 @@ export class AuthPage {
     await this.page.getByRole("button", { name: "Create account" }).click();
   }
 
+  async completeOnboarding() {
+    await expect(this.page).toHaveURL(/\/onboarding/);
+    await this.page.getByRole("button", { name: "Continue" }).click();
+    await this.page.getByRole("button", { name: "Continue" }).click();
+    await this.page.getByRole("button", { name: "Finish setup" }).click();
+    await this.expectDashboard();
+  }
+
   async expectDashboard() {
     await expect(this.page).toHaveURL(/\/dashboard/);
     await expect(this.page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();

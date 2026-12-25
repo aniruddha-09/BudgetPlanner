@@ -9,6 +9,8 @@ test("opens the assistant and saves a quick-add preview", async ({ page }) => {
   await page.getByTestId("assistant-button").click();
   await expect(page.getByTestId("assistant-panel")).toBeVisible();
   await expect(page.getByText("Where did I overspend this month?")).toBeVisible();
+  await page.getByRole("button", { name: "Where did I overspend this month?" }).click();
+  await expect(page.getByTestId("assistant-panel")).toContainText(/Groceries|Shopping|over budget/i);
   await page.getByTestId("assistant-panel").getByRole("button", { name: "Close assistant" }).click();
 
   await page.getByTestId("quick-add-button").click();

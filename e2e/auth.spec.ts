@@ -11,7 +11,7 @@ test.describe("authentication", () => {
     const auth = new AuthPage(page);
     const email = `e2e-${Date.now()}@example.com`;
     await auth.signup("E2E User", email, "Password@123");
-    await auth.expectDashboard();
+    await auth.completeOnboarding();
     await auth.logout();
     await auth.login(email, "Password@123");
     await auth.expectDashboard();
