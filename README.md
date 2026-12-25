@@ -68,7 +68,7 @@ Demo account:
 - Email: `demo@budgetplanner.app`
 - Password: `Demo@1234`
 
-Set `AUTH_SECRET` to a long random string before running the app. `DATABASE_URL` must point at PostgreSQL.
+Set `AUTH_SECRET` to a long random string before running the app. The app reads `DATABASE_URL`, or `POSTGRES_PRISMA_URL` when the pooled Supabase URL is injected instead. Migrations use `DIRECT_URL`, then `POSTGRES_URL_NON_POOLING`, then `DATABASE_URL`.
 
 ## Testing
 
@@ -92,16 +92,16 @@ npm run build
 npm run test:e2e
 ```
 
-Current counts: 20 unit tests, 3 API tests, 6 Playwright tests.
+Current counts: 25 unit tests, 3 API tests, 6 Playwright tests.
 
 ## Deployment
 
-The app is ready for Vercel with Neon Postgres. Set:
+Vercel runs `npm run vercel-build`, which generates the Prisma client, applies migrations on the direct database URL, seeds the demo account if it is missing, and builds the Next.js app. If no database URL is present, migrate and seed are skipped so the build can still finish.
 
-- `DATABASE_URL`
-- `AUTH_SECRET`
+Set `AUTH_SECRET` and one of:
 
-`prisma generate` runs on install and during `npm run build`. Apply committed migrations with `npx prisma migrate deploy` against the production database.
+- `DATABASE_URL` for a standard Postgres URL
+- `POSTGRES_PRISMA_URL` and `POSTGRES_URL_NON_POOLING` when using the Supabase integration
 
-Live demo: _add URL after deploy_  
+Live demo: [https://budgetplanner-bay.vercel.app](https://budgetplanner-bay.vercel.app)  
 Demo credentials: `demo@budgetplanner.app` / `Demo@1234`
