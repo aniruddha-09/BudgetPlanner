@@ -79,7 +79,7 @@ export function AssistantPanel({
     fetch("/api/ai/status")
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
-        if (payload?.mode === "model") setSource("model");
+        setSource(payload?.mode === "model" ? "model" : "fallback");
       })
       .catch(() => undefined);
   }, []);

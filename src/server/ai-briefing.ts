@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatYearMonth, monthLabel, parseYearMonth } from "@/lib/dates";
 import { briefingObjectSchema, type BriefingPayload } from "@/lib/ai-schemas";
 import { buildFallbackBriefing } from "@/lib/ai-fallbacks";
-import { aiAbortSignal, canAttemptModel, getLanguageModel } from "@/lib/ai-model";
+import { aiAbortSignal, gatewayAvailable, getLanguageModel } from "@/lib/ai-model";
 import { getMonthSnapshot } from "@/server/ai-tools";
 
 function asInsights(value: unknown): string[] {
@@ -54,7 +54,7 @@ export async function getMonthlyBriefing(
   let tip = fallback.tip;
   let source: "model" | "fallback" = "fallback";
 
-  if (canAttemptModel()) {
+  if (await gatewayAvailable()) {
     try {
       const result = await generateObject({
         model: getLanguageModel(),

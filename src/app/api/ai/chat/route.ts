@@ -10,7 +10,7 @@ import {
 import { requireUserId, unauthorized, badRequest } from "@/lib/auth-guard";
 import { chatRequestSchema } from "@/lib/ai-schemas";
 import { checkAiRateLimit, rateLimitedResponse } from "@/lib/ai-rate-limit";
-import { aiAbortSignal, canAttemptModel, getLanguageModel } from "@/lib/ai-model";
+import { aiAbortSignal, gatewayAvailable, getLanguageModel } from "@/lib/ai-model";
 import { createBudgetTools } from "@/server/ai-tools";
 import { buildOfflineChatAnswer } from "@/server/ai-chat-fallback";
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   const messages = parsed.data.messages as UIMessage[];
   const question = lastUserText(messages);
 
-  if (!canAttemptModel()) {
+  if (!(await gatewayAvailable())) {
     const fallback = await buildOfflineChatAnswer(userId, question);
     return fallbackStream(fallback.text);
   }

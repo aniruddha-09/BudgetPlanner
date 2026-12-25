@@ -5,7 +5,7 @@ import { requireUserId, unauthorized, badRequest } from "@/lib/auth-guard";
 import { suggestCategoryFromText } from "@/lib/ai-fallbacks";
 import { suggestCategoryRequestSchema } from "@/lib/ai-schemas";
 import { checkAiRateLimit, rateLimitedResponse } from "@/lib/ai-rate-limit";
-import { aiAbortSignal, canAttemptModel, getLanguageModel } from "@/lib/ai-model";
+import { aiAbortSignal, gatewayAvailable, getLanguageModel } from "@/lib/ai-model";
 
 const suggestionSchema = z.object({
   category: z.string().trim().min(1).max(40),
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return badRequest("No categories available");
   }
 
-  if (canAttemptModel()) {
+  if (await gatewayAvailable()) {
     try {
       const result = await generateObject({
         model: getLanguageModel(),

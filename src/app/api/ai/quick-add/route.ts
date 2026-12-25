@@ -4,7 +4,7 @@ import { requireUserId, unauthorized, badRequest } from "@/lib/auth-guard";
 import { parseQuickAddText } from "@/lib/ai-fallbacks";
 import { quickAddObjectSchema, quickAddRequestSchema } from "@/lib/ai-schemas";
 import { checkAiRateLimit, rateLimitedResponse } from "@/lib/ai-rate-limit";
-import { aiAbortSignal, canAttemptModel, getLanguageModel } from "@/lib/ai-model";
+import { aiAbortSignal, gatewayAvailable, getLanguageModel } from "@/lib/ai-model";
 import { toISODate } from "@/lib/dates";
 
 export async function POST(request: Request) {
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return badRequest("Could not find an amount in that phrase");
   }
 
-  if (canAttemptModel()) {
+  if (await gatewayAvailable()) {
     try {
       const result = await generateObject({
         model: getLanguageModel(),
