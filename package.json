@@ -2,6 +2,9 @@
   "name": "budgetplanner",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -9,6 +12,7 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "seed": "prisma db seed",
+    "migrate": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
