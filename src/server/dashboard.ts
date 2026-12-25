@@ -103,18 +103,16 @@ export async function getDashboard(userId: string, monthParam?: string) {
   const isCurrentMonth =
     today.getFullYear() === month.year && today.getMonth() + 1 === month.month;
   const dayOfMonth = isCurrentMonth ? today.getDate() : days;
+  const dailyRate = dayOfMonth > 0 ? spent / dayOfMonth : 0;
+  const projectedMonthEnd = Math.round(dailyRate * days * 100) / 100;
   const burnDown = dailySpend.map((item) => {
     cumulative += item.amount;
     const pace = totalBudget === 0 ? 0 : (totalBudget / days) * item.day;
-    const projected =
-      item.day <= dayOfMonth && dayOfMonth > 0
-        ? (spent / dayOfMonth) * item.day
-        : null;
     return {
       day: item.day,
       actual: item.day <= dayOfMonth ? cumulative : null,
       budgetPace: pace,
-      projected,
+      projected: item.day >= dayOfMonth ? dailyRate * item.day : null,
     };
   });
 
@@ -192,6 +190,8 @@ export async function getDashboard(userId: string, monthParam?: string) {
     trend,
     dailySpend,
     burnDown,
+    projectedMonthEnd,
+    totalBudget,
     topMerchants,
     recentTransactions: transactions.slice(0, 8).map((row) => ({
       id: row.id,
