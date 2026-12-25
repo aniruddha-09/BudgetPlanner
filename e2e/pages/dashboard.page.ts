@@ -5,10 +5,14 @@ export class DashboardPage {
 
   async goto() {
     await this.page.goto("/dashboard");
-    await expect(this.page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(this.page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
   }
 
   async totals() {
+    await expect(this.page.getByTestId("total-income")).toBeVisible();
+    await expect(this.page.getByTestId("insights-panel")).toBeVisible();
+    await expect(this.page.getByTestId("budget-health")).toBeVisible();
+    await this.page.waitForTimeout(800);
     return {
       income: await this.page.getByTestId("total-income").innerText(),
       spent: await this.page.getByTestId("total-spent").innerText(),

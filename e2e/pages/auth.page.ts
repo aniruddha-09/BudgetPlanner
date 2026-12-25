@@ -27,7 +27,8 @@ export class AuthPage {
   }
 
   async expectDashboard() {
-    await expect(this.page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(this.page).toHaveURL(/\/dashboard/);
+    await expect(this.page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
   }
 
   async logout() {

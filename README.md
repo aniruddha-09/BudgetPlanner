@@ -4,7 +4,9 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 
 ![Sign in](docs/screenshots/login.png)
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Dashboard light](docs/screenshots/dashboard-light.png)
+
+![Dashboard dark](docs/screenshots/dashboard-dark.png)
 
 ![Transactions](docs/screenshots/transactions.png)
 
@@ -21,9 +23,11 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 - Income and expense transactions with month, category, type, and search filters
 - Monthly category budgets with progress bars, 80% warnings, and overspend alerts
 - Weekly and monthly recurring transactions that materialize for the current period
-- Dashboard totals, savings rate, spending donut, six-month trend, and top categories
+- Dashboard KPIs with month-over-month deltas, cash-flow chart, category donut, budget bars, daily heatmap, burn-down, merchants, and recent activity
+- Computed insights such as category drift versus the three-month average and projected budget overshoot
+- Command palette, collapsible sidebar, and quick add transaction
 - CSV export of the signed-in user's transactions
-- Light and dark themes, empty states, loading states, and toast feedback
+- Light and dark themes, empty states, skeleton loaders, and toast feedback
 
 ## Tech stack
 
@@ -92,11 +96,11 @@ npm run build
 npm run test:e2e
 ```
 
-Current counts: 25 unit tests, 3 API tests, 6 Playwright tests.
+Current counts: 31 unit tests, 3 API tests, 6 Playwright tests.
 
 ## Deployment
 
-Vercel runs `npm run vercel-build`, which generates the Prisma client, applies migrations on the direct database URL, seeds the demo account if it is missing, and builds the Next.js app. If no database URL is present, migrate and seed are skipped so the build can still finish.
+Vercel runs `npm run vercel-build`, which generates the Prisma client, applies migrations on the direct database URL, refreshes the demo account when its seed version is behind, and builds the Next.js app. If no database URL is present, migrate and seed are skipped so the build can still finish.
 
 Set `AUTH_SECRET` and one of:
 
