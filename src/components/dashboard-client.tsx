@@ -142,6 +142,7 @@ export function DashboardClient() {
                         nameKey="name"
                         innerRadius={60}
                         outerRadius={90}
+                        isAnimationActive={false}
                       >
                         {data.spendByCategory.map((entry) => (
                           <Cell key={entry.id} fill={entry.color} />
@@ -164,8 +165,8 @@ export function DashboardClient() {
                     <YAxis tickFormatter={(value) => formatINR(value, true)} width={80} />
                     <Tooltip formatter={(value) => formatINR(Number(value))} />
                     <Legend />
-                    <Line type="monotone" dataKey="income" stroke="#0f766e" strokeWidth={2} />
-                    <Line type="monotone" dataKey="expense" stroke="#be123c" strokeWidth={2} />
+                    <Line type="monotone" dataKey="income" stroke="#0f766e" strokeWidth={2} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="expense" stroke="#be123c" strokeWidth={2} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
