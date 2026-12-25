@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Cell,
   Legend,
@@ -37,10 +38,15 @@ type DashboardData = {
 };
 
 export function DashboardClient() {
-  const [month, setMonth] = useState(formatYearMonth({
-    year: new Date().getFullYear(),
-    month: new Date().getMonth() + 1,
-  }));
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [month, setMonth] = useState(
+    searchParams.get("month") ||
+      formatYearMonth({
+        year: new Date().getFullYear(),
+        month: new Date().getMonth() + 1,
+      }),
+  );
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,6 +87,7 @@ export function DashboardClient() {
           onChange={(value) => {
             setLoading(true);
             setMonth(value);
+            router.replace(`/dashboard?month=${value}`);
           }}
         />
       </div>
