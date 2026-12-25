@@ -1,6 +1,6 @@
 # BudgetPlanner
 
-A personal budget planner for tracking income, expenses, category budgets, and monthly savings in Indian rupees.
+A personal budget planner for tracking income, expenses, category budgets, and monthly savings in the currency you choose.
 
 ![Sign in](docs/screenshots/login.png)
 
@@ -11,6 +11,10 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 ![Assistant](docs/screenshots/assistant.png)
 
 ![Quick add](docs/screenshots/quick-add.png)
+
+![Onboarding](docs/screenshots/onboarding.png)
+
+![Settings](docs/screenshots/settings.png)
 
 ![Transactions](docs/screenshots/transactions.png)
 
@@ -25,33 +29,26 @@ A personal budget planner for tracking income, expenses, category budgets, and m
 ## Features
 
 - Email and password accounts, with every record scoped to the signed-in user
+- Sign in, create account, and a separate Try Demo Account path for portfolio visitors
+- Setup wizard for display name, currency, income target, savings goal, starter categories, and optional budgets
+- Settings for profile, password, currency, theme, category management, CSV import/export, and a typed reset
 - Default and custom categories with colour and icon
 - Income and expense transactions with month, category, type, and search filters
 - Monthly category budgets with progress bars, 80% warnings, and overspend alerts
 - Weekly and monthly recurring transactions that materialize for the current period
-- Dashboard KPIs with month-over-month deltas, cash-flow chart, category donut, budget bars, daily heatmap, burn-down, merchants, and recent activity
-- Computed insights such as category drift versus the three-month average and projected budget overshoot
-- Command palette, collapsible sidebar, mobile bottom navigation, and quick add transaction
-- CSV export of the signed-in user's transactions
-- Light and dark themes, empty states, skeleton loaders, and toast feedback
-
-## AI features
-
-- Slide-over money assistant with streaming answers, suggested prompts, and read-only tools for spending, budgets, transactions, and monthly trend
-- Natural-language quick add, such as `450 on swiggy yesterday`, with an editable preview before save
-- Debounced category suggestion while typing a transaction note, including a confidence score
-- Monthly briefing card with three or four insights and one tip, cached per user and month, with regenerate
-- Per-user rate limits and timeouts on AI routes
-- Deterministic fallbacks for every AI feature when the model gateway is unavailable, marked with an Offline insights badge
-
-On Vercel, model calls go through the AI Gateway with OIDC. Set `AI_MODEL` to override the default `openai/gpt-4o-mini`. Set `AI_FORCE_FALLBACK=1` to keep the app on the rule-based path.
+- Dashboard KPIs, cash-flow chart, category donut, budget bars, daily heatmap, burn-down, merchants, and recent activity
+- Smart Assistant that answers from the signed-in user's own records: overspending, category comparisons, savings cuts, merchants, recurring bills, burn rate, trends, and search
+- Natural-language quick add and category suggestions that learn from past transactions, then fall back to keywords
+- Monthly briefing card cached per user and month
+- Command palette, collapsible sidebar, mobile bottom navigation, and empty states for a brand-new account
+- Light and dark themes, skeleton loaders, and toast feedback
 
 ## Tech stack
 
 - Next.js App Router, TypeScript, and Tailwind CSS
 - PostgreSQL with Prisma ORM
 - Auth.js credentials sessions and bcrypt password hashes
-- Vercel AI SDK with Zod-validated tool inputs
+- Zod request validation
 - Recharts for dashboard charts
 - Vitest, Playwright, and GitHub Actions
 
@@ -59,18 +56,18 @@ On Vercel, model calls go through the AI Gateway with OIDC. Set `AI_MODEL` to ov
 
 The App Router serves authenticated pages and JSON route handlers. Route handlers call a small server layer that talks to Prisma. Proxy checks for a session cookie and redirects anonymous visitors to login; each handler still verifies the session and filters by `userId`.
 
-AI routes never accept a user id from the client. Chat tools close over the session user, validate inputs with Zod, and only read that user's rows. Briefings are stored in `MonthlyBriefing` so a month is not regenerated on every dashboard visit. If the gateway errors or is unset, the same routes return parser, keyword, and computed-insight results instead of failing the demo.
+The Smart Assistant, quick add, category suggestions, and monthly briefing run entirely on the application server. They read the signed-in user's transactions, budgets, recurring items, and preferences. No external model API, gateway, or billing account is required.
 
 | Model | Role |
 | --- | --- |
-| `User` | Account, bcrypt password hash |
+| `User` | Account, password hash, currency, savings goal, onboarding flag |
 | `Category` | Per-user income or expense label |
 | `Transaction` | Dated amount linked to a category |
 | `Budget` | Monthly spending limit for one expense category |
 | `RecurringTransaction` | Weekly or monthly rule that creates transactions |
 | `MonthlyBriefing` | Cached monthly insights and tip for one user |
 
-Amounts use `Decimal(12, 2)`. The UI formats values with `en-IN` and `INR`.
+Amounts use `Decimal(12, 2)`. The UI formats values with the user's currency.
 
 ## Local setup
 
@@ -94,31 +91,27 @@ Demo account:
 
 Set `AUTH_SECRET` to a long random string before running the app. The app reads `DATABASE_URL`, or `POSTGRES_PRISMA_URL` when the pooled Supabase URL is injected instead. Migrations use `DIRECT_URL`, then `POSTGRES_URL_NON_POOLING`, then `DATABASE_URL`.
 
-Without a gateway credential, local AI routes use the offline fallbacks. That is enough to exercise quick add, category suggestion, the assistant, and the monthly briefing.
-
 ## Testing
 
-Unit tests cover budget math, recurrence dates, validation, INR formatting, CSV escaping, the fallback parser, category keywords, and AI schemas.
+Unit tests cover budget math, recurrence dates, validation, money formatting, CSV escaping, quick-add parsing, and monthly briefings.
 
 ```bash
 npm run test -- tests/unit
 ```
 
-API tests sign in as two users and confirm that one account cannot read or change the other account's records. They also check AI route authentication and rate limiting. Start the app first, then:
+API tests sign in as two users and confirm that one account cannot read or change the other account's records. They also cover setup, currency, quick add, and the assistant. Start the app first, then:
 
 ```bash
 npm run test -- tests/api
 ```
 
-Playwright covers sign-up and sign-in, transaction CRUD, the groceries overspend alert, CSV export, dashboard totals, opening the assistant, and saving a quick-add preview. It expects PostgreSQL to be migrated and seeded. CI sets `AI_FORCE_FALLBACK=1`.
+Playwright covers sign-up and onboarding, demo sign-in, transaction CRUD, the groceries overspend alert, CSV export, dashboard totals, quick add, and the assistant. It expects PostgreSQL to be migrated and seeded.
 
 ```bash
 npx playwright install chromium
 npm run build
 npm run test:e2e
 ```
-
-Current counts: 41 unit tests, 5 API tests, 7 Playwright tests.
 
 ## Deployment
 
